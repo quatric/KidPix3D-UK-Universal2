@@ -60,7 +60,7 @@ static KPPathsInfo *infoFor(NSString *resources)
         info = [[[KPPathsInfo alloc] init] autorelease];
         NSFileManager *fm = [NSFileManager defaultManager];
         // The localized folder: the known ones first, then any .lproj with the app's strings.
-        NSMutableArray *candidates = [NSMutableArray arrayWithArray:@[@"en.lproj", @"English.lproj", @"Spanish.lproj", @"es.lproj"]];
+        NSMutableArray *candidates = [NSMutableArray arrayWithArray:@[@"en.lproj", @"English.lproj", @"en_UK.lproj", @"en_GB.lproj", @"Spanish.lproj", @"es.lproj"]];
         for (NSString *name in [[fm contentsOfDirectoryAtPath:resources error:NULL] sortedArrayUsingSelector:@selector(compare:)])
             if ([[name pathExtension] isEqualToString:@"lproj"] && ![candidates containsObject:name]) [candidates addObject:name];
         for (NSString *name in candidates) {

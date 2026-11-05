@@ -1,11 +1,11 @@
 #!/bin/sh
-# Assembles build/KID PIX 3D Spanish Edition.app: the Universal 2 host, the ported frameworks
-# and the original Spanish Edition's Info.plist and resources (linked, not copied). ORIG is the app unpacked
-# from the installer (tools/millpack/README.md) with its Bibliotecas copied into Contents/Resources, as the installer does.
+# Assembles build/KID PIX 3D UK Edition.app: the Universal 2 host, the ported frameworks
+# and the original UK Edition's Info.plist and resources (linked, not copied). ORIG is the app unpacked
+# from the installer (tools/millpack/README.md) with its Libraries copied into Contents/Resources, as the installer does.
 set -e
 cd "$(dirname "$0")/.."
-ORIG=${ORIG:-/Volumes/SSD/larsen/kidpix3d-work/es-trial/orig/Kid Pix 3D Spanish Edition.app}
-APP="build/KID PIX 3D Spanish Edition.app"
+ORIG=${ORIG:-/Volumes/SSD/larsen/kidpix3d-work/uk-trial/orig/Kid Pix 3D UK Edition.app}
+APP="build/KID PIX 3D UK Edition.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Frameworks"
 make >/dev/null
@@ -36,7 +36,7 @@ if [ -n "$STANDALONE" ]; then
 	[ -d "${LIBS:-}" ] && ditto "$LIBS" "$APP/Contents/Libraries"
 else
 	ln -s "$ORIG/Contents/Resources" "$APP/Contents/Resources"
-	# the toons, stamps, frames and sounds are in Resources/Bibliotecas (found through KPD3.cfg); LIBS adds a Contents/Libraries
+	# the toons, stamps, frames and sounds are in Resources/Libraries (found through KPD3.cfg); LIBS adds a Contents/Libraries
 	[ -d "${LIBS:-}" ] && ln -s "$LIBS" "$APP/Contents/Libraries"
 fi
 python3 -I - "$ORIG/Contents/Info.plist" "$APP/Contents/Info.plist" <<'P'

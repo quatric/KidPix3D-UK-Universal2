@@ -891,6 +891,8 @@ static NSArray *KPToolTrayTables(NSString *name)
     return tables[name];
 }
 
+static NSArray *KPFrameCategoryNames(void);
+
 @implementation KPAppDelegate
 
 // The Slides list window's view while it is open; otherwise the console's slides area, so Trash, Delete and the undo pair act on its holders.
@@ -2154,13 +2156,17 @@ static BOOL KPFullScreenReached;                // once full screen, leaving it 
     }
     EXPECT([names count] == (NSUInteger)KPTransitionCount);
     EXPECT([[transition title] isEqualToString:KPTransitionName(KPTransitionFade)]);
-    // the Frame panel (Frames.klb): 36 frames in three categories, and choosing one puts a 3D object on the page
+    // the Frame panel (Frames.klb): the frames of the three categories, as many in each as FramesCategories.plist lists (25, 5 and 6 in
+    // 2.2.4 and the Spanish Edition; 12, 5 and 6 in the UK Edition), and choosing one puts a 3D object on the page
     if (getenv("KP3D_LIBRARIES")) {
         NSArray *frames = [self frameEntries];
-        EXPECT([frames count] == 36);
+        NSDictionary *listed = [NSDictionary dictionaryWithContentsOfFile:KPResourcePath([NSString stringWithUTF8String:getenv("KP3D_RESOURCES")], @"en.lproj/FramesCategories.plist")];
+        NSArray *categories = KPFrameCategoryNames();
         int perCategory[3] = {0, 0, 0};
         for (NSArray *frame in frames) perCategory[[frame[4] intValue] % 3]++;
-        EXPECT(perCategory[0] == 25 && perCategory[1] == 5 && perCategory[2] == 6);
+        EXPECT([frames count] > 0 && [categories count] == 3);
+        for (NSUInteger c = 0; c < 3 && c < [categories count]; c++) EXPECT(perCategory[c] == (int)[listed[categories[c]] count]);
+        printf("frames: %lu (%d, %d, %d)\n", (unsigned long)[frames count], perCategory[0], perCategory[1], perCategory[2]);
         [self showFramePanel:nil];
         EXPECT([self.panelWindow isVisible] && [[self.panelWindow title] isEqualToString:@"Frame panel"]);
         NSUInteger before = [self.canvas threeDObjectCount];
@@ -2813,7 +2819,7 @@ static BOOL KPFullScreenReached;                // once full screen, leaving it 
 // The frames of Libraries/Frames/Frames.klb (the original's movie frame window, RMovieFrameWindowController: 36 costume frames, each a t3DA with a
 // tATX name and tTHM thumbnail, sorted into Adventure, Everyday and Fantasy by en.lproj/FramesCategories.plist), as {library path, id, YES, name, category}.
 // The frame categories as FramesCategories.plist names them, in name order: Adventure, Everyday, Fantasy in 2.2.4 and
-// Aventura, Diario, Fantasía in the Spanish Edition (the same three, in the same order).
+// Aventura, Diario, Fantasía in the Spanish Edition (the same three, in the same order); the UK Edition's are 2.2.4's.
 static NSArray *KPFrameCategoryNames(void)
 {
     const char *resources = getenv("KP3D_RESOURCES");

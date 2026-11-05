@@ -1895,8 +1895,12 @@ int main(void)
                 if (hypot(x - 150, y - 100) > 40 && [[v paintColorAtPoint:NSMakePoint(x, y)] alphaComponent] > 0.05) far++;
             CHECK(far > 3);   // it has wandered away from the click
         }
-        // Tool sounds (the ids are the Spanish Edition KPD3.cfg's, most one above 2.2.4's): [GarlandSnd] plays its loop sound for the stroke (continuous on), [MarkerSnd] a start sound and then the direction sounds.
+        // Tool sounds (the ids are 2.2.4's, moved by the edition's numbering: the Spanish Edition's cfg has most one above, the UK Edition's the same): [GarlandSnd] plays its loop sound for the stroke (continuous on), [MarkerSnd] a start sound and then the direction sounds.
         if (getenv("KP3D_RESOURCES")) {
+            KPConfig *ids = KPConfigCreateWithFile([KPResourcePath([NSString stringWithUTF8String:getenv("KP3D_RESOURCES")], @"en.lproj/KPD3.cfg") fileSystemRepresentation]);
+            int shift = ids ? KPConfigGetInt(ids, "GarlandSnd", "loopSoundID", 7377) - 7377 : 0;      // 0 for 2.2.4 and the UK Edition, 1 for the Spanish Edition
+            if (ids) KPConfigFree(ids);
+            NSString *(^S)(int, BOOL) = ^NSString *(int n, BOOL loop) { return [NSString stringWithFormat:@"%d%@", n + shift, loop ? @"L" : @""]; };
             KPToolSound *snd = [v toolSound];
             CHECK(snd != nil);
             NSMutableArray *log = [NSMutableArray array];
@@ -1909,19 +1913,19 @@ int main(void)
             NSEvent *drag = [NSEvent mouseEventWithType:NSEventTypeLeftMouseDragged location:NSMakePoint(120, 50) modifierFlags:0 timestamp:0 windowNumber:0 context:nil eventNumber:0 clickCount:1 pressure:1];
             NSEvent *up = [NSEvent mouseEventWithType:NSEventTypeLeftMouseUp location:NSMakePoint(120, 50) modifierFlags:0 timestamp:0 windowNumber:0 context:nil eventNumber:0 clickCount:1 pressure:1];
             [v mouseDown:down]; [v mouseDragged:drag]; [v mouseUp:up];
-            CHECK([log isEqualToArray:@[@"7378L"]] && stops == 1);                       // the loop sound, repeating, until the release
+            CHECK([log isEqualToArray:@[S(7377, YES)]] && stops == 1);                       // the loop sound, repeating, until the release
             [log removeAllObjects];
             v.tool = KPToolMarker;
             [v mouseDown:down]; [v mouseDragged:drag]; [v mouseUp:up];
-            CHECK(([log isEqualToArray:@[@"7274", @"7275L", @"7278"]]));       // the start sound, the loop sound once the pointer moves, then east
+            CHECK(([log isEqualToArray:@[S(7273, NO), S(7274, YES), S(7277, NO)]]));       // the start sound, the loop sound once the pointer moves, then east
             [log removeAllObjects];
             v.tool = KPToolDotToDot;                                                       // the effect sound after each dot (the press and the 70 pixel drag)
             [v mouseDown:down]; [v mouseDragged:drag]; [v mouseUp:up];
-            CHECK([log filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"SELF == '7385'"]].count == 2);
+            CHECK([log filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"SELF == %@", S(7384, NO)]].count == 2);
             [log removeAllObjects];
             v.tool = KPToolLine;                                                           // a shape tool: the Modifier section's loop for the stroke, its stop sound at the release
             [v mouseDown:down]; [v mouseDragged:drag]; [v mouseUp:up];
-            CHECK(([log isEqualToArray:@[@"7315L", @"7316"]]));
+            CHECK(([log isEqualToArray:@[S(7314, YES), S(7315, NO)]]));
             [log removeAllObjects];
             v.tool = KPToolStamp;                                                          // the stamp class's own thump (FUN_00138b72), not [SimpleBitmapSnd]'s 7200
             v.stampCels = nil;
@@ -1950,34 +1954,34 @@ int main(void)
             NSEvent *drag2 = [NSEvent mouseEventWithType:NSEventTypeLeftMouseDragged location:NSMakePoint(120, 100) modifierFlags:0 timestamp:0 windowNumber:0 context:nil eventNumber:0 clickCount:1 pressure:1];
             NSEvent *up2 = [NSEvent mouseEventWithType:NSEventTypeLeftMouseUp location:NSMakePoint(120, 100) modifierFlags:0 timestamp:0 windowNumber:0 context:nil eventNumber:0 clickCount:1 pressure:1];
             [v mouseDown:down]; [v mouseDragged:drag2]; [v mouseUp:up2];
-            CHECK([log containsObject:@"7429"]);
+            CHECK([log containsObject:S(7428, NO)]);
             [log removeAllObjects];
             KPTestDrag(v, NSMakePoint(250, 180), NSMakePoint(250, 180));                     // a press off the floating piece puts it down
-            CHECK([log containsObject:@"7431"]);
+            CHECK([log containsObject:S(7430, NO)]);
             [log removeAllObjects];
             v.tool = KPToolBricks;                                                         // the effect sound for each brick laid (the press and the 70 pixel drag)
             [v mouseDown:down]; [v mouseDragged:drag]; [v mouseUp:up];
-            CHECK([log filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"SELF == '7354'"]].count >= 2);
+            CHECK([log filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"SELF == %@", S(7353, NO)]].count >= 2);
             [log removeAllObjects];
             v.tool = KPToolLog;
             [v mouseDown:down]; [v mouseDragged:drag]; [v mouseUp:up];
-            CHECK([log filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"SELF == '7372'"]].count >= 2);
+            CHECK([log filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"SELF == %@", S(7371, NO)]].count >= 2);
             [log removeAllObjects];
             v.tool = KPToolABC;                                                            // the effect sound for each letter laid
             [v mouseDown:down]; [v mouseDragged:drag]; [v mouseUp:up];
-            CHECK([log filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"SELF == '7432'"]].count >= 1);
+            CHECK([log filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"SELF == %@", S(7431, NO)]].count >= 1);
             [log removeAllObjects];
             v.tool = KPToolDrippy;                                                         // the effect sound once, on the timer's first due event
             [v mouseDown:down]; [v mouseDragged:drag]; [v mouseUp:up];
-            CHECK([log filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"SELF == '7381'"]].count == 1);
+            CHECK([log filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"SELF == %@", S(7380, NO)]].count == 1);
             [log removeAllObjects];
             v.tool = KPToolPencil;                                                         // the pencil is the original's RCircle: CircleSnd's start
             [v mouseDown:down]; [v mouseDragged:drag]; [v mouseUp:up];
-            CHECK([[KPToolSound sectionForTool:KPToolPencil custom:0] isEqualToString:@"CircleSnd"] && [log filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"SELF == '7287'"]].count == 1);
+            CHECK([[KPToolSound sectionForTool:KPToolPencil custom:0] isEqualToString:@"CircleSnd"] && [log filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"SELF == %@", S(7286, NO)]].count == 1);
             [log removeAllObjects];
             v.tool = KPToolBrush;                                                          // the paint brush is RealBrush: RealBrushSnd's start
             [v mouseDown:down]; [v mouseDragged:drag]; [v mouseUp:up];
-            CHECK([log filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"SELF == '7290'"]].count == 1);
+            CHECK([log filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"SELF == %@", S(7289, NO)]].count == 1);
             // the Mega Mixer's colour effects sound as the whole-picture tools, the Mixer Wand's as the brushes
             CHECK([[KPToolSound sectionForTool:KPToolXRay custom:0 wholePicture:YES] isEqualToString:@"XRaySnd"] && [[KPToolSound sectionForTool:KPToolXRay custom:0 wholePicture:NO] isEqualToString:@"XRayBrushSnd"]);
             CHECK([[KPToolSound sectionForTool:KPToolKaleidoscope custom:0 wholePicture:YES] isEqualToString:@"MosaicSnd"] && [[KPToolSound sectionForTool:KPToolMosaic custom:0 wholePicture:NO] isEqualToString:@"MosaicBrushSnd"]);

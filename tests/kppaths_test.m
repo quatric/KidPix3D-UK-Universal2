@@ -1,5 +1,5 @@
-// KPPaths: the original's KPD3.cfg directory variables, from a text cfg of the 2.2.4 form and of the Spanish Edition's, and,
-// when KP3D_ORIG names it, from the real Spanish Edition 2.2.2 Resources folder (with its Bibliotecas installed).
+// KPPaths: the original's KPD3.cfg directory variables, from a text cfg of the 2.2.4 form, the Spanish Edition's and the UK Edition's, and,
+// when KP3D_ORIG names it, from a real edition's Resources folder (with its libraries installed): the UK Edition 2.2.2 here.
 #import <Foundation/Foundation.h>
 #import "../src/App/KPPaths.h"
 
@@ -73,6 +73,22 @@ int main(void)
         CHECK([KPLibraryKindDirname(es, @"Movies", NO) isEqualToString:@"Películas"]);
         CHECK([KPCfgPath(es, @"DataPath") isEqualToString:[es stringByAppendingPathComponent:@"Data"]]);
         CHECK(KPCfgPath(es, @"NoSuchKey") == nil);
+
+        // The UK Edition's form: everything at the top as in the Spanish Edition, the English folder names, the strings in en_UK.lproj.
+        NSString *uk = makeEdition([tmp stringByAppendingPathComponent:@"uk"], @"en_UK.lproj", @"",
+            @";\n[LoginlessDirectoryOrganization]\n"
+            @"ApplicationResourcesPath\t= \"$(SYS_BUNDLE_RESORCES_PATH)\"\t\n"
+            @"DataPath\t\t\t\t\t= \"$(ApplicationResourcesPath)/Data\"\t\t\n"
+            @"CommonLibraryDirname\t\t= \"Libraries\"\n"
+            @"InternalLibraryLocationPath\t\t= \"$(ApplicationResourcesPath)\"\n"
+            @"CommonToonsDirname\t\t\t= \"Toons\"\n"
+            @"CommonIdeaGenDirname\t\t= \"Idea Machine\"\n");
+        CHECK([KPLocalizedFolder(uk) isEqualToString:[uk stringByAppendingPathComponent:@"en_UK.lproj"]]);
+        CHECK([KPResourcePath(uk, @"en.lproj/KPD3.cfg") isEqualToString:[uk stringByAppendingPathComponent:@"KPD3.cfg"]]);
+        CHECK([KPResourcePath(uk, @"en.lproj/Data/Tools/Tp.MHK") isEqualToString:[uk stringByAppendingPathComponent:@"Data/Tools/Tp.MHK"]]);
+        CHECK([KPResourcePath(uk, @"en.lproj/Libraries/Toons") isEqualToString:[uk stringByAppendingPathComponent:@"Libraries/Toons"]]);
+        CHECK([KPResourcePath(uk, @"en.lproj/Idea Machine") isEqualToString:[uk stringByAppendingPathComponent:@"Idea Machine"]]);
+        CHECK([KPResourcePath(uk, @"en.lproj/BGCategories.plist") isEqualToString:[uk stringByAppendingPathComponent:@"en_UK.lproj/BGCategories.plist"]]);
 
         // The real editions: every archive and list the port reads must resolve to a file.
         NSArray *files = @[@"en.lproj/KPD3.cfg", @"en.lproj/Data/Easel.MHK", @"en.lproj/Data/Picker.MHK", @"en.lproj/Data/Splash.MHK",

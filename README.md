@@ -1,8 +1,9 @@
-# Kid Pix 3D Spanish Edition Universal 2
+# Kid Pix 3D UK Edition Universal 2
 
-Port of Kid Pix 3D Spanish Edition 2.2.2 (build 856, `com.mackiev.kidpix3d.es`, the `KP3DESMacTrial.dmg` trial) to x86_64 and
-arm64. It is a separate version from the English port (KidPix3D-Universal2, 2.2.4), whose reconstruction it starts from: the two
-editions share the engine (`docs/spanish-edition.md` has the function map from 2.2.4 to 2.2.2 and the resource comparison). The
+Port of Kid Pix 3D UK Edition 2.2.2 (build 617, `com.mackiev.kidpix3d.uk`, the `KidPix3DUKTrial.dmg` trial) to x86_64 and
+arm64. It is a separate version from the English port (KidPix3D-Universal2, 2.2.4) and the Spanish Edition port
+(KidPix3D-Spanish-Universal2), whose reconstruction it starts from. The editions share the engine. `docs/uk-edition.md` has the
+function map from 2.2.4 and the resource comparison. The
 shipped app is i386 + ppc only (Carbon/Cocoa, QuickTime, QTKit, AGL/OpenGL, ATSU), so it cannot run on current macOS.
 
 ## Layout
@@ -10,18 +11,18 @@ shipped app is i386 + ppc only (Carbon/Cocoa, QuickTime, QTKit, AGL/OpenGL, ATSU
 - `tools/millpack/` extractor for the Mill installer (`Archive.zp` and `Archive.zplist`)
 - `tools/variant/` comparison against 2.2.4: MHK resource lists, function signature map
 - `analysis/` thin i386 slices and decompiler output (not committed)
-- `docs/` notes: `docs/spanish-edition.md` (this edition), `docs/inventory.md`
+- `docs/` notes: `docs/uk-edition.md` (this edition), `docs/inventory.md`
 - `src/` ported sources
 
 ## Getting the original
-Download the DMG from the vendor mirror and unpack its installer with `tools/millpack` (`docs/spanish-edition.md`, "Getting the
-original"), copying `Setup/Bibliotecas` into `Contents/Resources` as the installer does. The original app is not committed.
+Download the DMG from the vendor mirror and unpack its installer with `tools/millpack` (`docs/uk-edition.md`, "Getting the
+original"), copying `Setup/Libraries` into `Contents/Resources` as the installer does. The original app is not committed.
 
 ## Build
 `make` builds the ported frameworks into `build/Frameworks/`.
-`tools/mkbundle.sh` assembles `build/KID PIX 3D Spanish Edition.app`, a Universal 2 host shell that loads
-the ported frameworks and the original Spanish Edition's resources (`STANDALONE=1` copies them in). The paths come from the
-original's KPD3.cfg (`src/App/KPPaths.h`), so the Spanish layout (`Data`, `Bibliotecas`, `Máquina de Ideas`) needs no other change.
+`tools/mkbundle.sh` assembles `build/KID PIX 3D UK Edition.app`, a Universal 2 host shell that loads
+the ported frameworks and the original UK Edition's resources (`STANDALONE=1` copies them in). The paths come from the
+original's KPD3.cfg (`src/App/KPPaths.h`), so the UK layout (`Data`, `Libraries`, `Idea Machine` at the top of Resources, strings in `en_UK.lproj`) needs no other change.
 
 ## What runs
 The drawing engine is not ported as a whole (`docs/engine-port-plan.md`), but the shell is a working
