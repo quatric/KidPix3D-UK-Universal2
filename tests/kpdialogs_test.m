@@ -23,7 +23,7 @@ int main(void)
             }
         }
         KPEaselView *e = [KPEaselView dialogViewWithResourcesPath:root name:@"EnterName"];
-        CHECK([e rectForMessage:1395].size.width == 108 && [e rectForMessage:1395].origin.x > 0, "OK sits at its place inside the dialog");
+        CHECK([e rectForMessage:1396].size.width == 108 && [e rectForMessage:1396].origin.x > [e rectForMessage:1395].origin.x, "OK (1396) sits right of Cancel (1395) inside the dialog");
         {   // the title bar carries no spare button pill (script 7210, a 108 x 44 pill drawn as picture before)
             NSBitmapImageRep *rep = [e bitmapImageRepForCachingDisplayInRect:e.bounds];
             [e cacheDisplayInRect:e.bounds toBitmapImageRep:rep];

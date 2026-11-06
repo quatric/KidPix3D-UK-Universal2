@@ -166,6 +166,10 @@ static NSArray *KPEraseEffects(void)
 static BOOL KPCutPolyChosen;      // the cut tray's polygon cell was the one chosen (Cut free in its polygon mode)
 static int KPOptionsShown, KPOptionsShownSet;      // the row's kind, and for the stamps the library shown
 
+// The OK and Cancel pair of the dialogs (EnterName, RABCTextDlg, TimerSettings, TransSound, RPickBgColorDlg, SlideShow): the left button, whose art
+// says Cancel, sends 1395, and the right one, OK, sends 1396. Login's 1395 is its Cancel and Pronounce's its Done.
+enum { KPDialogCancel = 1395, KPDialogOK = 1396 };
+
 @interface KPAppDelegate : NSObject <NSApplicationDelegate, NSTableViewDataSource, NSTableViewDelegate>
 @property (nonatomic, retain) NSWindow *window;
 @property (nonatomic, retain) KPCanvasView *canvas;
@@ -3611,7 +3615,7 @@ static NSString *KPSayItThisWay(NSString *text)
     [KPReadAloudSynth speakUtterance:u];
 }
 
-// "Give your page a name" (EnterName of the original): its OK 1395 hands the typed name to `done`, Cancel 1396 closes without it.
+// "Give your page a name" (EnterName of the original): its OK (1396) hands the typed name to `done`, Cancel (1395) closes without it.
 - (void)askPageName:(void (^)(NSString *name))done
 {
     const char *res = getenv("KP3D_RESOURCES");
@@ -3630,8 +3634,8 @@ static NSString *KPSayItThisWay(NSString *text)
     __block NSWindow *win = w;
     void (^finish)(NSString *) = [[done copy] autorelease];
     view.messageHandler = ^(int message) {
-        if (message != 1395 && message != 1396) return;
-        NSString *name = message == 1395 ? [field.stringValue stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet] : nil;
+        if (message != KPDialogOK && message != KPDialogCancel) return;
+        NSString *name = message == KPDialogOK ? [field.stringValue stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet] : nil;
         [win close];
         me.nameDialog = nil;
         finish(name.length ? name : nil);
@@ -5165,7 +5169,7 @@ static NSMutableDictionary *KPOptionRows;      // each kind's pictures, made onc
     [self showToolOptions];
 }
 
-// The Letters brush's text (RABCTextDlg of the original: OK 1395, Cancel 1396); the entry field sits over the dialog's white box.
+// The Letters brush's text (RABCTextDlg of the original: OK (1396), Cancel (1395)); the entry field sits over the dialog's white box.
 - (void)showAlphabetTextDialog:(id)sender
 {
     const char *res = getenv("KP3D_RESOURCES");
@@ -5188,8 +5192,8 @@ static NSMutableDictionary *KPOptionRows;      // each kind's pictures, made onc
     [view addSubview:field];
     __block KPAppDelegate *me = self;
     view.messageHandler = ^(int message) {
-        if (message == 1395) me.canvas.abcText = field.stringValue;
-        if (message == 1395 || message == 1396) [me.abcDialog close];
+        if (message == KPDialogOK) me.canvas.abcText = field.stringValue;
+        if (message == KPDialogOK || message == KPDialogCancel) [me.abcDialog close];
     };
     w.contentView = view;
     self.abcDialog = w;
@@ -5198,7 +5202,7 @@ static NSMutableDictionary *KPOptionRows;      // each kind's pictures, made onc
 }
 
 // Advance to Next Slide (TimerSettings of the original): the seconds a slide stays (the arrows 1410 and 1412 step them) and the way it gives
-// way (the radio buttons 1407 to 1470); OK 1395 saves the seconds as the slide interval, "Apply to all slides" 1462 sets every slide of the show.
+// way (the radio buttons 1407 to 1470); OK (1396) saves the seconds as the slide interval, "Apply to all slides" 1462 sets every slide of the show.
 - (void)showTimerSettings:(id)sender { [self showTimerSettingsForSlide:-1]; }
 
 // The same for one slide (a slide's Page Advance Options button in Edit Transitions mode): the box and the buttons start at that slide's
@@ -5235,9 +5239,9 @@ static NSMutableDictionary *KPOptionRows;      // each kind's pictures, made onc
         else if (message == 1410) field.stringValue = [NSString stringWithFormat:@"%g", seconds + 1];
         else if (message == 1412) field.stringValue = [NSString stringWithFormat:@"%g", MAX(1.0, seconds - 1)];
         else if (message == 1462) { [me.slideShow setSecondsForAllSlides:seconds]; [me.slideShow setAdvanceForAllSlides:advance]; [me.lightboard setNeedsDisplay:YES]; }
-        else if (message == 1395 && slide >= 0) { [me.slideShow setSeconds:seconds atIndex:(NSUInteger)slide]; [me.slideShow setAdvance:advance atIndex:(NSUInteger)slide]; [me.lightboard setNeedsDisplay:YES]; [win close]; }
-        else if (message == 1395) { [KPPreferences setValue:@(seconds) forTag:KPPrefSlideInterval]; [win close]; }
-        else if (message == 1396) [win close];
+        else if (message == KPDialogOK && slide >= 0) { [me.slideShow setSeconds:seconds atIndex:(NSUInteger)slide]; [me.slideShow setAdvance:advance atIndex:(NSUInteger)slide]; [me.lightboard setNeedsDisplay:YES]; [win close]; }
+        else if (message == KPDialogOK) { [KPPreferences setValue:@(seconds) forTag:KPPrefSlideInterval]; [win close]; }
+        else if (message == KPDialogCancel) [win close];
     };
     w.contentView = view;
     self.timerDialog = w;
@@ -5246,8 +5250,8 @@ static NSMutableDictionary *KPOptionRows;      // each kind's pictures, made onc
 }
 
 // Transitions and Sounds (TransSound of the original): the transition the slide show uses and the sound it plays with it; the original's picture
-// grids are replaced by two pop-up menus laid over its Transition and Sound fields. OK 1395 and "Apply to all slides" 1462 keep the choice,
-// Cancel 1396 closes; Preview 1433 is not supported.
+// grids are replaced by two pop-up menus laid over its Transition and Sound fields. OK (1396) and "Apply to all slides" 1462 keep the choice,
+// Cancel (1395) closes; Preview 1433 is not supported.
 - (void)showTransitionSettings:(id)sender { [self showTransitionSettingsForSlide:-1]; }
 
 // The same for the transition into one slide (its Transition Effect Options arrow in Edit Transitions mode): the list starts with the show's own
@@ -5279,10 +5283,10 @@ static NSMutableDictionary *KPOptionRows;      // each kind's pictures, made onc
     __block KPAppDelegate *me = self;
     __block NSWindow *win = w;
     view.messageHandler = ^(int message) {
-        if (message == 1395 || message == 1462) {
+        if (message == KPDialogOK || message == 1462) {
             NSInteger kind = trans.selectedItem.tag;
             NSInteger sound = snd.selectedItem.tag;
-            if (slide >= 0 && message == 1395) {
+            if (slide >= 0 && message == KPDialogOK) {
                 [me.slideShow setTransition:kind atIndex:(NSUInteger)slide];
                 [me.slideShow setTransitionSound:sound atIndex:(NSUInteger)slide];
             } else {
@@ -5298,7 +5302,7 @@ static NSMutableDictionary *KPOptionRows;      // each kind's pictures, made onc
             }
             [me.lightboard setNeedsDisplay:YES];
             [win close];
-        } else if (message == 1396) [win close];
+        } else if (message == KPDialogCancel) [win close];
     };
     w.contentView = view;
     self.transitionDialog = w;
@@ -5307,7 +5311,7 @@ static NSMutableDictionary *KPOptionRows;      // each kind's pictures, made onc
 }
 
 // Background Color (RPickBgColorDlg of the original): the colour behind the slide show's pages, picked from the 7 by 3 swatches (their colours read
-// from the dialog's art; the grid is located by it too), shown in the "Current" box; OK 1395 keeps it in the Background Color preference, Cancel 1396 closes.
+// from the dialog's art; the grid is located by it too), shown in the "Current" box; OK (1396) keeps it in the Background Color preference, Cancel (1395) closes.
 - (void)showSlideBackgroundColor:(id)sender
 {
     static const unsigned swatches[3][7] = {{0xeaeaea, 0xfd878b, 0xfec28b, 0xffff8b, 0x8fff8b, 0x8effff, 0xc2bfff},
@@ -5334,12 +5338,12 @@ static NSMutableDictionary *KPOptionRows;      // each kind's pictures, made onc
         current.color = [NSColor colorWithDeviceRed:((c >> 16) & 255) / 255.0 green:((c >> 8) & 255) / 255.0 blue:(c & 255) / 255.0 alpha:1];
     };
     view.messageHandler = ^(int message) {
-        if (message == 1395) {
+        if (message == KPDialogOK) {
             NSColor *c = [current.color colorUsingColorSpace:[NSColorSpace deviceRGBColorSpace]];
             [KPPreferences setValue:@[@(c.redComponent), @(c.greenComponent), @(c.blueComponent)] forTag:KPPrefBackgroundColor];
             if (me.slideView) me.slideView.backgroundColor = c;
             [win close];
-        } else if (message == 1396) [win close];
+        } else if (message == KPDialogCancel) [win close];
     };
     w.contentView = view;
     self.backgroundDialog = w;
@@ -5576,7 +5580,7 @@ static NSMutableDictionary *KPOptionRows;      // each kind's pictures, made onc
 }
 
 // Slide Show options (SlideShow of the original, which draws two stacked cards): Play Sound (1415) and Play Text (1416) are check boxes, shown here
-// by a tick laid over each, kept as the Slide Show Sounds and Read Aloud preferences by OK (1395); Cancel (1396) closes. "Apply to all slides" (1462)
+// by a tick laid over each, kept as the Slide Show Sounds and Read Aloud preferences by OK (1396); Cancel (1395) closes. "Apply to all slides" (1462)
 // is the same as OK, as the show's choices are show-wide.
 - (void)showSlideShowOptions:(id)sender { [self showSlideShowOptionsForSlide:-1]; }
 
@@ -5615,15 +5619,15 @@ static NSMutableDictionary *KPOptionRows;      // each kind's pictures, made onc
     view.messageHandler = ^(int message) {
         if (message == 1415) { on0 = !on0; t0.stringValue = on0 ? @"\u2713" : @""; }
         else if (message == 1416) { on1 = !on1; t1.stringValue = on1 ? @"\u2713" : @""; }
-        else if (message == 1395 && slide >= 0) {
+        else if (message == KPDialogOK && slide >= 0) {
             [me.slideShow setAudio:(on0 ? KPSlideAudioSound : 0) | (on1 ? KPSlideAudioText : 0) atIndex:(NSUInteger)slide];
             [win close];
-        } else if (message == 1395 || message == 1462) {
+        } else if (message == KPDialogOK || message == 1462) {
             if (slide >= 0) [me.slideShow setAudioForAllSlides:KPSlideShowsAudio];
             [KPPreferences setValue:@(on0) forTag:KPPrefSlideShowSounds];
             [KPPreferences setValue:@(on1) forTag:KPPrefSlideShowReadAloud];
             [win close];
-        } else if (message == 1396) [win close];
+        } else if (message == KPDialogCancel) [win close];
     };
     w.contentView = view;
     self.slideOptionsDialog = w;
