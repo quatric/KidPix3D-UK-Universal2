@@ -1977,7 +1977,7 @@ int main(void)
             [log removeAllObjects];
             v.tool = KPToolPencil;                                                         // the pencil is the original's RCircle: CircleSnd's start
             [v mouseDown:down]; [v mouseDragged:drag]; [v mouseUp:up];
-            CHECK([[KPToolSound sectionForTool:KPToolPencil custom:0] isEqualToString:@"CircleSnd"] && [log filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"SELF == %@", S(7286, NO)]].count == 1);
+            CHECK(([[KPToolSound sectionForTool:KPToolPencil custom:0] isEqualToString:@"CircleSnd"] && [log filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"SELF == %@", S(7286, NO)]].count == 1));
             [log removeAllObjects];
             v.tool = KPToolBrush;                                                          // the paint brush is RealBrush: RealBrushSnd's start
             [v mouseDown:down]; [v mouseDragged:drag]; [v mouseUp:up];
