@@ -1368,6 +1368,57 @@ static NSTimeInterval FrameSeconds(MHKArchive *a, uint16_t script)
     if (!busy) { [_animTimer invalidate]; [_animTimer release]; _animTimer = nil; }
 }
 
+// The firehose's canister: an image's strongly red pixels (the canister's body and its valve wheel), as a bitmap of the image's size, top row first.
+static uint8_t *RedMask(CGImageRef img, size_t *w, size_t *h, CGPoint *centroid)
+{
+    if (!img) return NULL;
+    size_t W = CGImageGetWidth(img), H = CGImageGetHeight(img);
+    uint8_t *px = calloc(W * H, 4), *mask = calloc(W * H, 1);
+    CGColorSpaceRef cs = CGColorSpaceCreateDeviceRGB();
+    CGContextRef c = CGBitmapContextCreate(px, W, H, 8, W * 4, cs, kCGImageAlphaPremultipliedLast);
+    CGContextDrawImage(c, CGRectMake(0, 0, W, H), img);
+    double sx = 0, sy = 0, n = 0;
+    for (size_t y = 0; y < H; y++) for (size_t x = 0; x < W; x++) {
+        const uint8_t *q = px + (y * W + x) * 4;
+        if (q[3] > 200 && q[0] > 170 && q[1] < 70 && q[2] < 70) { mask[y * W + x] = 1; sx += x; sy += y; n++; }
+    }
+    CGContextRelease(c); CGColorSpaceRelease(cs); free(px);
+    if (!n) { free(mask); return NULL; }
+    *w = W; *h = H; *centroid = CGPointMake(sx / n, sy / n);
+    return mask;
+}
+
+// Where an image goes (its top left, in the console's coordinates) for its canister to lie on the console's canister (`base`, drawn at `baseAt`):
+// the offset, near the one the red centroids give, at which the most red pixels of the two coincide. The hose crosses the canister differently in
+// each frame, which pulls a centroid a few points off; the overlap is not. NO if either has no red.
+static BOOL CanisterPlace(CGImageRef base, NSPoint baseAt, CGImageRef img, NSPoint *out)
+{
+    size_t bw = 0, bh = 0, fw = 0, fh = 0;
+    CGPoint bc, fc;
+    uint8_t *bm = RedMask(base, &bw, &bh, &bc);
+    uint8_t *fm = bm ? RedMask(img, &fw, &fh, &fc) : NULL;
+    if (!bm || !fm) { free(bm); return NO; }
+    long gx = lround(baseAt.x + bc.x - fc.x), gy = lround(baseAt.y + bc.y - fc.y);      // the centroids' guess: the image's top left
+    long bestX = gx, bestY = gy, best = -1;
+    for (long dy = -24; dy <= 24; dy++) for (long dx = -24; dx <= 24; dx++) {
+        long ox = gx + dx - (long)baseAt.x, oy = gy + dy - (long)baseAt.y;      // the image's top left in the base's pixels
+        long hits = 0;
+        for (size_t y = 0; y < bh; y++) {
+            long fy = (long)y - oy;
+            if (fy < 0 || fy >= (long)fh) continue;
+            const uint8_t *br = bm + y * bw, *fr = fm + (size_t)fy * fw;
+            for (size_t x = 0; x < bw; x++) {
+                long fx = (long)x - ox;
+                if (br[x] && fx >= 0 && fx < (long)fw && fr[fx]) hits++;
+            }
+        }
+        if (hits > best || (hits == best && labs(dx) + labs(dy) < labs(bestX - gx) + labs(bestY - gy))) { best = hits; bestX = gx + dx; bestY = gy + dy; }
+    }
+    free(bm); free(fm);
+    *out = NSMakePoint(bestX, bestY);
+    return YES;
+}
+
 - (void)playFirehoseOver:(NSView *)page wash:(void (^)(void))wash
 {
     void (^done)(void) = [[wash copy] autorelease];
@@ -1375,11 +1426,13 @@ static NSTimeInterval FrameSeconds(MHKArchive *a, uint16_t script)
     MHKPlayer *p = a ? MHKPlayerCreate(a, 3900) : NULL;
     NSTimeInterval delay = p ? MHKPlayerFrameDelay(p, 0) / 1000.0 : 0.1;
     if (!p || !page.superview) { if (p) MHKPlayerFree(p); if (a) MHKArchiveClose(a); if (done) done(); return; }
+    MHKPlayerFree(p);
+    // the jet's frames are each a different size (the first is only the hose, the rest the whole sweep): drawn where the script puts them on the console
+    // (its rectangle's origin plus each cel's offset), all into one stage-sized box, they line up with the console's canister and fly across the page
+    NSRect stage = StageBounds(a, 3900);
     CGImageRef *frames = NULL;
     uint32_t count = 0;
-    RenderAll(p, 0, &frames, &count);
-    CGPoint origin = MHKPlayerOrigin(p);
-    MHKPlayerFree(p);
+    LoadFramesInStage(a, 3900, stage, &frames, &count);
     MHKArchiveClose(a);
     if (_sound && !getenv("KP3D_NOSOUND")) {      // the bubbling
         static MHKArchive *sounds;
@@ -1393,8 +1446,17 @@ static NSTimeInterval FrameSeconds(MHKArchive *a, uint16_t script)
         if (sounds) [self playVoice:bubbling archive:sounds];
     }
     KPSprayView *spray = [[[KPSprayView alloc] initWithFrame:self.frame] autorelease];
-    NSRect hose = [self rectForMessage:266];      // the script's rectangle (-100, 500) is the firehose's top left: there its canister sits on the console's
-    spray.at = NSIsEmptyRect(hose) ? NSMakePoint(origin.x, origin.y) : hose.origin;
+    // The jet's frames hold the whole extinguisher, the hose lifted and sweeping. Each frame is laid where its canister covers the console's, and
+    // the console's own extinguisher is taken away while the jet plays: left under it, its hose at rest showed behind the one sweeping the page.
+    EaselButton *hb = NULL;
+    for (NSUInteger k = 0; k < _count; k++) if (_buttons[k].message == 266) hb = &_buttons[k];
+    NSPoint *places = calloc(count + 1, sizeof(NSPoint));
+    for (uint32_t k = 0; k < count; k++) {
+        places[k] = stage.origin;
+        if (hb && !CanisterPlace(hb->normal, hb->rect.origin, frames[k], &places[k])) places[k] = k ? places[k - 1] : stage.origin;
+    }
+    if (hb) [self setMessage:266 hidden:YES];
+    spray.at = count ? places[0] : stage.origin;
     [page.superview addSubview:spray positioned:NSWindowAbove relativeTo:page];
     __block uint32_t i = 0;
     __block BOOL washed = NO;
@@ -1402,10 +1464,13 @@ static NSTimeInterval FrameSeconds(MHKArchive *a, uint16_t script)
         if (i >= count) {
             [t invalidate];
             [spray removeFromSuperview];
+            [self setMessage:266 hidden:NO];      // the console's extinguisher back where the jet's ended
             FreeFrames(frames, count);
+            free(places);
             if (!washed && done) done();
             return;
         }
+        spray.at = places[i];
         spray.image = frames[i];
         [spray setNeedsDisplay:YES];
         if (i == count / 2 && done) { washed = YES; done(); }      // the jet is over the middle of the page
