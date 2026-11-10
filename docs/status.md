@@ -422,3 +422,12 @@ The engine steps a `tSCR` in `FUN_00161d4b`; what it does there now drives `MHKP
   theatre before the scene went; it is now 11011, then 11008 + 11009, then 11012, the shrunken scene gone when the fireworks start.
 - `KP3D_FRAMES=dir` (`KP3D_FRAMES_SECS`, 60): the app's visible windows saved every half second, then quit, for comparing animations with a
   recording (only the app's own windows).
+
+## Saving from the page name dialog, carrying a cut piece
+- The page name dialog's OK brings the save panel down as a sheet of the console once the dialog is gone (`finish` runs on the next turn of
+  the main queue); started inside the button's press, while the dialog was still coming down, the panel's modal run never showed. With no
+  main window at that moment (the app not frontmost, or the dialog just taken down) `KPSheetParent` takes the app's own front window, so
+  the panel still comes down as a sheet. `KP3D_CONSOLEPRESS` O presses the dialog's OK and tells which panel comes up.
+- Carrying a cut piece (the scissors' piece or a lifted sticker) repeats CutShapeDragSnd until it is let go (`KPToolSound loopStartOf:` /
+  `stopStartLoop`), as the original's drag sound loops; it had played once at the pick-up.
+- canvas_test: the ABC letters' pixel counts allow for the thin fallback face (Marker Felt, where Jester is not registered) on a 1x display.
